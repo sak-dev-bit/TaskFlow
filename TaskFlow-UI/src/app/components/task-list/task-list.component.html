@@ -1,0 +1,66 @@
+<div class="task-list-container">
+  <div class="header">
+    <h2>Task List</h2>
+    <a routerLink="/tasks/new" class="btn btn-primary">Create New Task</a>
+  </div>
+
+  <div class="error-message" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <div class="loading" *ngIf="isLoading">
+    Loading tasks...
+  </div>
+
+  <div *ngIf="!isLoading && tasks.length === 0" class="no-tasks">
+    No tasks found. Create your first task!
+  </div>
+
+  <table class="task-table" *ngIf="!isLoading && tasks.length > 0">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Description</th>
+        <th>Status</th>
+        <th>Priority</th>
+        <th>Due Date</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let task of tasks">
+        <td>{{ task.title }}</td>
+        <td>{{ task.description || '-' }}</td>
+        <td>
+          <span class="status-badge" [class]="'status-' + task.status.toLowerCase()">
+            {{ task.status }}
+          </span>
+        </td>
+        <td>
+          <span class="priority-badge" [class]="'priority-' + (task.priority?.toLowerCase() || 'medium')">
+            {{ task.priority || 'Medium' }}
+          </span>
+        </td>
+        <td>{{ formatDate(task.dueDate) }}</td>
+        <td>
+          <div class="action-buttons">
+            <button
+              *ngIf="isAdmin"
+              class="btn btn-approve"
+              (click)="approveTask(task.id)"
+              [disabled]="task.status === 'Completed'"
+            >
+              Approve
+            </button>
+            <button
+              class="btn btn-delete"
+              (click)="deleteTask(task.id)"
+            >
+              Delete
+            </button>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
