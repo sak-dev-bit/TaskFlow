@@ -1,40 +1,40 @@
-<div class="task-form-container">
-  <div class="task-form-card">
-    <h2>Create New Task</h2>
-    <form [formGroup]="taskForm" (ngSubmit)="onSubmit()">
+<div class="auth-wrapper glass-bg">
+  <div class="auth-card glass animate-fade-in max-w-2xl">
+    <div class="auth-header">
+      <h2 class="brand-text">Initialize Task</h2>
+      <p class="subtitle">Set up a new operational workflow item</p>
+    </div>
+
+    <form [formGroup]="taskForm" (ngSubmit)="onSubmit()" class="auth-form">
       <div class="form-group">
-        <label for="title">Title *</label>
+        <label for="title">Task Title</label>
         <input
           type="text"
           id="title"
           formControlName="title"
-          class="form-control"
-          [class.is-invalid]="title?.invalid && title?.touched"
+          placeholder="e.g., Audit system logs"
+          [class.error]="taskForm.get('title')?.invalid && taskForm.get('title')?.touched"
         />
-        <div class="invalid-feedback" *ngIf="title?.invalid && title?.touched">
-          <div *ngIf="title?.errors?.['required']">Title is required</div>
-          <div *ngIf="title?.errors?.['minlength']">Title must be at least 3 characters</div>
+        <div class="error-msg" *ngIf="taskForm.get('title')?.invalid && taskForm.get('title')?.touched">
+          Title is required (min 3 chars)
         </div>
       </div>
 
       <div class="form-group">
-        <label for="description">Description</label>
+        <label for="description">Detailed Description</label>
         <textarea
           id="description"
           formControlName="description"
-          class="form-control"
           rows="4"
+          placeholder="Describe the scope and objectives..."
+          class="glass-input"
         ></textarea>
       </div>
 
-      <div class="form-row">
+      <div class="name-row">
         <div class="form-group">
-          <label for="status">Status *</label>
-          <select
-            id="status"
-            formControlName="status"
-            class="form-control"
-          >
+          <label for="status">Initial Status</label>
+          <select id="status" formControlName="status" class="glass-select">
             <option *ngFor="let status of taskStatuses" [value]="status">
               {{ status }}
             </option>
@@ -42,12 +42,8 @@
         </div>
 
         <div class="form-group">
-          <label for="priority">Priority *</label>
-          <select
-            id="priority"
-            formControlName="priority"
-            class="form-control"
-          >
+          <label for="priority">Priority Level</label>
+          <select id="priority" formControlName="priority" class="glass-select">
             <option *ngFor="let priority of taskPriorities" [value]="priority">
               {{ priority }}
             </option>
@@ -56,20 +52,23 @@
       </div>
 
       <div class="form-group">
-        <label for="dueDate">Due Date</label>
+        <label for="dueDate">Target Completion Date</label>
         <input
           type="date"
           id="dueDate"
           formControlName="dueDate"
-          class="form-control"
+          class="glass-input"
         />
       </div>
 
-      <div class="error-message" *ngIf="errorMessage">
-        {{ errorMessage }}
+      <div class="alert alert-danger" *ngIf="errorMessage">
+        <div class="alert-content">
+          <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          {{ errorMessage }}
+        </div>
       </div>
 
-      <div class="form-actions">
+      <div class="form-actions-row">
         <button
           type="button"
           class="btn btn-secondary"
@@ -80,11 +79,14 @@
         </button>
         <button
           type="submit"
-          class="btn btn-primary"
+          class="btn btn-primary btn-lg"
           [disabled]="isLoading || taskForm.invalid"
         >
           <span *ngIf="!isLoading">Create Task</span>
-          <span *ngIf="isLoading">Creating...</span>
+          <div class="loader-container" *ngIf="isLoading">
+            <div class="spinner"></div>
+            Syncing...
+          </div>
         </button>
       </div>
     </form>

@@ -1,72 +1,78 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
-using MongoDB.Driver;
+using Microsoft.EntityFrameworkCore;
 using TaskFlow.Api.Data;
-using TaskFlow.Api.Models;
+using TaskModel = TaskFlow.Api.Models.Task;
+using TaskStatus = TaskFlow.Api.Models.TaskStatus;
 
 namespace TaskFlow.Api.Services
 {
     public class TaskService : ITaskService
     {
-        private readonly IMongoCollection<Task> _tasks;
-        private readonly IMongoClient _mongoClient;
+        private readonly TaskFlowDbContext _dbContext;
 
-        public TaskService(IMongoClient mongoClient, TaskFlowDbContext dbContext)
+        public TaskService(TaskFlowDbContext dbContext)
         {
-            _mongoClient = mongoClient;
-            var database = _mongoClient.GetDatabase("TaskFlowDb");
-            _tasks = database.GetCollection<Task>("Tasks");
+            _dbContext = dbContext;
         }
 
-        public async Task<List<Task>> GetAllTasksAsync()
+        public async Task<List<TaskModel>> GetAllTasksAsync()
         {
-            return await _tasks.Find(task => true).ToListAsync();
+            return await _dbContext.Tasks.ToListAsync();
         }
 
-        public async Task<Task?> GetTaskByIdAsync(string id)
+        public async Task<TaskModel?> GetTaskByIdAsync(string id)
         {
-            return await _tasks.Find(task => task.Id == id).FirstOrDefaultAsync();
+            return await _dbContext.Tasks.FirstOrDefaultAsync(t => t.Id == id);
         }
 
-        public async Task<Task> CreateTaskAsync(Task task)
+        public async Task<TaskModel> CreateTaskAsync(TaskModel task)
         {
             task.Id = Guid.NewGuid().ToString();
             task.CreatedAt = DateTime.UtcNow;
             task.UpdatedAt = DateTime.UtcNow;
-            await _tasks.InsertOneAsync(task);
+            await _dbContext.Tasks.AddAsync(task);
+            await _dbContext.SaveChangesAsync();
             return task;
         }
 
-        public async Task<Task?> UpdateTaskAsync(string id, Task task)
+        public async Task<TaskModel?> UpdateTaskAsync(string id, TaskModel task)
         {
-            task.Id = id;
-            task.UpdatedAt = DateTime.UtcNow;
-            var result = await _tasks.ReplaceOneAsync(t => t.Id == id, task);
-            return result.IsAcknowledged ? task : null;
+            var existing = await _dbContext.Tasks.FirstOrDefaultAsync(t => t.Id == id);
+            if (existing == null) return null;
+
+            existing.Title = task.Title;
+            existing.Description = task.Description;
+            existing.Status = task.Status;
+            existing.Priority = task.Priority;
+            existing.DueDate = task.DueDate;
+            existing.UpdatedAt = DateTime.UtcNow;
+            
+            await _dbContext.SaveChangesAsync();
+            return existing;
         }
 
         public async Task<bool> DeleteTaskAsync(string id)
         {
-            var result = await _tasks.DeleteOneAsync(task => task.Id == id);
-            return result.IsAcknowledged && result.DeletedCount > 0;
+            var existing = await _dbContext.Tasks.FirstOrDefaultAsync(t => t.Id == id);
+            if (existing == null) return false;
+
+            _dbContext.Tasks.Remove(existing);
+            var deleted = await _dbContext.SaveChangesAsync();
+            return deleted > 0;
         }
 
-        public async Task<Task?> UpdateTaskStatusAsync(string id, TaskStatus status)
+        public async Task<TaskModel?> UpdateTaskStatusAsync(string id, TaskStatus status)
         {
-            var update = Builders<Task>.Update
-                .Set(t => t.Status, status)
-                .Set(t => t.UpdatedAt, DateTime.UtcNow);
+            var existing = await _dbContext.Tasks.FirstOrDefaultAsync(t => t.Id == id);
+            if (existing == null) return null;
+
+            existing.Status = status;
+            existing.UpdatedAt = DateTime.UtcNow;
             
-            var result = await _tasks.UpdateOneAsync(t => t.Id == id, update);
-            
-            if (result.IsAcknowledged && result.ModifiedCount > 0)
-            {
-                return await GetTaskByIdAsync(id);
-            }
-            
-            return null;
+            await _dbContext.SaveChangesAsync();
+            return existing;
         }
     }
 }

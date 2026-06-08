@@ -1,66 +1,73 @@
-<div class="task-list-container">
-  <div class="header">
-    <h2>Task List</h2>
-    <a routerLink="/tasks/new" class="btn btn-primary">Create New Task</a>
-  </div>
+<div class="dashboard-wrapper">
+  <nav class="top-nav glass">
+    <div class="nav-content">
+      <div class="brand">
+        <span class="logo-text">Task<span>Flow</span></span>
+      </div>
+      <div class="nav-actions">
+        <button (click)="logout()" class="btn btn-secondary link-small">Logout</button>
+      </div>
+    </div>
+  </nav>
 
-  <div class="error-message" *ngIf="errorMessage">
-    {{ errorMessage }}
-  </div>
+  <main class="dashboard-main animate-fade-in">
+    <header class="page-header">
+      <div class="title-section">
+        <h1 class="brand-text">My Workspace</h1>
+        <p class="subtitle">Organize and monitor your operational tasks</p>
+      </div>
+      <div class="action-section">
+        <a routerLink="/tasks/new" class="btn btn-primary btn-lg shadow-hover">
+          <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+          Create New Task
+        </a>
+      </div>
+    </header>
 
-  <div class="loading" *ngIf="isLoading">
-    Loading tasks...
-  </div>
+    <div class="alert alert-danger" *ngIf="errorMessage">
+      <div class="alert-content">
+        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        {{ errorMessage }}
+      </div>
+    </div>
 
-  <div *ngIf="!isLoading && tasks.length === 0" class="no-tasks">
-    No tasks found. Create your first task!
-  </div>
+    <div class="loading-state" *ngIf="isLoading">
+      <div class="spinner-large"></div>
+      <p>Synchronizing workspace data...</p>
+    </div>
 
-  <table class="task-table" *ngIf="!isLoading && tasks.length > 0">
-    <thead>
-      <tr>
-        <th>Title</th>
-        <th>Description</th>
-        <th>Status</th>
-        <th>Priority</th>
-        <th>Due Date</th>
-        <th>Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr *ngFor="let task of tasks">
-        <td>{{ task.title }}</td>
-        <td>{{ task.description || '-' }}</td>
-        <td>
-          <span class="status-badge" [class]="'status-' + task.status.toLowerCase()">
-            {{ task.status }}
-          </span>
-        </td>
-        <td>
-          <span class="priority-badge" [class]="'priority-' + (task.priority?.toLowerCase() || 'medium')">
-            {{ task.priority || 'Medium' }}
-          </span>
-        </td>
-        <td>{{ formatDate(task.dueDate) }}</td>
-        <td>
-          <div class="action-buttons">
-            <button
-              *ngIf="isAdmin"
-              class="btn btn-approve"
-              (click)="approveTask(task.id)"
-              [disabled]="task.status === 'Completed'"
-            >
-              Approve
-            </button>
-            <button
-              class="btn btn-delete"
-              (click)="deleteTask(task.id)"
-            >
-              Delete
+    <div *ngIf="!isLoading && tasks.length === 0" class="empty-state glass">
+      <div class="empty-icon">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+      </div>
+      <h3>No tasks found</h3>
+      <p>Start by creating your first task to see it here.</p>
+    </div>
+
+    <div class="task-grid" *ngIf="!isLoading && tasks.length > 0">
+      <div class="task-card glass" *ngFor="let task of tasks">
+        <div class="card-header">
+          <span class="priority-badge" [class]="'priority-' + (task.priority?.toLowerCase() || 'medium')"></span>
+          <span class="status-tag" [class]="'status-' + task.status.toLowerCase()">{{ task.status }}</span>
+        </div>
+        <div class="card-body">
+          <h3 class="task-title">{{ task.title }}</h3>
+          <p class="task-desc">{{ task.description || 'No description provided.' }}</p>
+        </div>
+        <div class="card-footer">
+          <div class="task-meta">
+            <span class="due-date">
+              <svg class="icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+              {{ formatDate(task.dueDate) }}
+            </span>
+          </div>
+          <div class="card-actions">
+            <button class="btn-icon delete" (click)="deleteTask(task.id)" title="Delete Task">
+              <svg class="icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
             </button>
           </div>
-        </td>
-      </tr>
-    </tbody>
-  </table>
+        </div>
+      </div>
+    </div>
+  </main>
 </div>

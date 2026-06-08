@@ -22,6 +22,11 @@ TaskFlow/
 - Global Error Handling
 - CORS Configuration for Frontend-Backend Communication
 
+## Screenshots
+
+![Screenshot 1](TaskFlow-UI/ScreenShot/Screenshot%202026-06-07%20172137.png)
+![Screenshot 2](TaskFlow-UI/ScreenShot/Screenshot%202026-06-07%20172946.png)
+
 ## Technology Stack
 
 ### Frontend (TaskFlow-UI)
@@ -153,7 +158,7 @@ dotnet build --configuration Release
 
 ## Repository
 
-GitHub Repository: [https://github.com/sak-dev-bit/TaskFlow-.git](https://github.com/sak-dev-bit/TaskFlow-.git)
+GitHub Repository: [https://github.com/sak-dev-bit/TaskFlow](https://github.com/sak-dev-bit/TaskFlow)
 
 ## License
 

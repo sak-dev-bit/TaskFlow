@@ -1,0 +1,26 @@
+{
+  "users": [
+    {
+      "email": "test@test.com",
+      "password": "password",
+      "firstName": "Test",
+      "lastName": "User",
+      "id": "user-1776497908245"
+    },
+    {
+      "firstName": "Verify",
+      "lastName": "User",
+      "email": "verify@test.com",
+      "password": "password",
+      "id": "user-1776498259629"
+    },
+    {
+      "firstName": "New",
+      "lastName": "User",
+      "email": "newuser@test.com",
+      "password": "password",
+      "id": "user-1776498393012"
+    }
+  ],
+  "tasks": []
+}

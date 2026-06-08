@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 export interface Task {
   id?: string;
@@ -32,7 +33,7 @@ export enum TaskPriority {
   providedIn: 'root'
 })
 export class TaskService {
-  private readonly API_URL = 'https://localhost:5001/api/tasks';
+  private readonly API_URL = `${environment.apiUrl}/tasks`;
 
   constructor(private http: HttpClient) {}
 

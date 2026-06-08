@@ -1,10 +1,14 @@
 using System;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 
 namespace TaskFlow.Api.Models
 {
+    [Table("Tasks")]
     public class Task
     {
+        [Key]
         [JsonPropertyName("id")]
         public string? Id { get; set; }
 

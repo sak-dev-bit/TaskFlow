@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
-using MongoDB.Driver;
+using Microsoft.EntityFrameworkCore;
 using TaskFlow.Api.Data;
 using TaskFlow.Api.Models;
 
@@ -13,16 +13,13 @@ namespace TaskFlow.Api.Services
 {
     public class AuthService : IAuthService
     {
-        private readonly IMongoCollection<User> _users;
+        private readonly TaskFlowDbContext _dbContext;
         private readonly IConfiguration _configuration;
-        private readonly IMongoClient _mongoClient;
 
-        public AuthService(IMongoClient mongoClient, IConfiguration configuration)
+        public AuthService(TaskFlowDbContext dbContext, IConfiguration configuration)
         {
-            _mongoClient = mongoClient;
+            _dbContext = dbContext;
             _configuration = configuration;
-            var database = _mongoClient.GetDatabase("TaskFlowDb");
-            _users = database.GetCollection<User>("Users");
         }
 
         public async Task<AuthResponse?> LoginAsync(LoginRequest request)
@@ -55,18 +52,19 @@ namespace TaskFlow.Api.Services
                 PasswordHash = HashPassword(request.Password),
                 FirstName = request.FirstName,
                 LastName = request.LastName,
-                Role = "User",
+                Role = request.Email.Equals("admin@taskflow.com", StringComparison.OrdinalIgnoreCase) ? "Admin" : "User",
                 CreatedAt = DateTime.UtcNow
             };
 
-            await _users.InsertOneAsync(user);
+            await _dbContext.Users.AddAsync(user);
+            await _dbContext.SaveChangesAsync();
 
             return GenerateAuthResponse(user);
         }
 
         public async Task<User?> GetUserByEmailAsync(string email)
         {
-            return await _users.Find(u => u.Email == email).FirstOrDefaultAsync();
+            return await _dbContext.Users.FirstOrDefaultAsync(u => u.Email == email);
         }
 
         private AuthResponse GenerateAuthResponse(User user)

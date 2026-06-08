@@ -1,13 +1,16 @@
+using System;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using MongoDB.Driver;
+using Microsoft.EntityFrameworkCore;
 using TaskFlow.Api.Data;
 using TaskFlow.Api.Middleware;
 using TaskFlow.Api.Services;
@@ -30,6 +33,7 @@ namespace TaskFlow.Api
                 {
                     options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
                     options.JsonSerializerOptions.WriteIndented = true;
+                    options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
                 });
             
             services.AddCors(options =>
@@ -41,6 +45,17 @@ namespace TaskFlow.Api
                         .AllowAnyMethod()
                         .AllowAnyHeader()
                         .AllowCredentials();
+                });
+            });
+
+            services.AddRateLimiter(options =>
+            {
+                options.AddFixedWindowLimiter("AuthPolicy", opt =>
+                {
+                    opt.PermitLimit = 5;
+                    opt.Window = TimeSpan.FromMinutes(1);
+                    opt.QueueProcessingOrder = System.Threading.RateLimiting.QueueProcessingOrder.OldestFirst;
+                    opt.QueueLimit = 0;
                 });
             });
 
@@ -64,6 +79,14 @@ namespace TaskFlow.Api
                     ValidAudience = jwtSettings["Audience"],
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(secretKey))
                 };
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        context.Token = context.Request.Cookies["jwt_token"];
+                        return System.Threading.Tasks.Task.CompletedTask;
+                    }
+                };
             });
 
             services.AddAuthorization(options =>
@@ -71,9 +94,9 @@ namespace TaskFlow.Api
                 options.AddPolicy("AdminOnly", policy => policy.RequireRole("Admin"));
             });
 
-            var mongoConnectionString = Configuration.GetConnectionString("MongoDb") ?? "mongodb://localhost:27017";
-            services.AddSingleton<IMongoClient>(sp => new MongoClient(mongoConnectionString));
-            services.AddScoped<TaskFlowDbContext>();
+            var pgConnectionString = Configuration.GetConnectionString("PostgresConnection");
+            services.AddDbContext<TaskFlowDbContext>(options =>
+                options.UseNpgsql(pgConnectionString));
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<ITaskService, TaskService>();
 
@@ -118,6 +141,12 @@ namespace TaskFlow.Api
 
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
+            using (var serviceScope = app.ApplicationServices.CreateScope())
+            {
+                var dbContext = serviceScope.ServiceProvider.GetRequiredService<TaskFlowDbContext>();
+                dbContext.Database.EnsureCreated();
+            }
+
             app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
             if (env.IsDevelopment())
@@ -132,10 +161,12 @@ namespace TaskFlow.Api
                 c.RoutePrefix = string.Empty;
             });
 
-            app.UseHttpsRedirection();
+            // app.UseHttpsRedirection();
             app.UseRouting();
             
             app.UseCors("AllowAngularDev");
+            
+            app.UseRateLimiter();
             
             app.UseAuthentication();
             app.UseAuthorization();

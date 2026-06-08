@@ -1,9 +1,8 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, NavigationEnd, Router } from '@angular/router';
-import { TaskService, Task } from '../../services/task.service';
+import { RouterModule, Router } from '@angular/router';
+import { TaskService, Task, TaskStatus } from '../../services/task.service';
 import { AuthService } from '../../services/auth.service';
-import { Subscription, filter } from 'rxjs';
 
 @Component({
   selector: 'app-task-list',
@@ -12,12 +11,11 @@ import { Subscription, filter } from 'rxjs';
   templateUrl: './task-list.component.html',
   styleUrl: './task-list.component.css'
 })
-export class TaskListComponent implements OnInit, OnDestroy {
+export class TaskListComponent implements OnInit {
   tasks: Task[] = [];
   isLoading: boolean = false;
   errorMessage: string = '';
   isAdmin: boolean = false;
-  private routerSubscription?: Subscription;
 
   constructor(
     private taskService: TaskService,
@@ -28,18 +26,6 @@ export class TaskListComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.isAdmin = this.authService.isAdmin();
     this.loadTasks();
-
-    this.routerSubscription = this.router.events
-      .pipe(filter(event => event instanceof NavigationEnd))
-      .subscribe(() => {
-        this.loadTasks();
-      });
-  }
-
-  ngOnDestroy(): void {
-    if (this.routerSubscription) {
-      this.routerSubscription.unsubscribe();
-    }
   }
 
   loadTasks(): void {
@@ -61,7 +47,7 @@ export class TaskListComponent implements OnInit, OnDestroy {
   approveTask(taskId: string | undefined): void {
     if (!taskId) return;
 
-    this.taskService.updateTaskStatus(taskId, 'Completed' as any).subscribe({
+    this.taskService.updateTaskStatus(taskId, TaskStatus.Completed).subscribe({
       next: () => {
         this.loadTasks();
       },
@@ -90,5 +76,10 @@ export class TaskListComponent implements OnInit, OnDestroy {
     if (!date) return '-';
     const d = new Date(date);
     return d.toLocaleDateString();
+  }
+
+  logout(): void {
+    this.authService.logout();
+    this.router.navigate(['/login']);
   }
 }

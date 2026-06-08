@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Generic;
 using System.Security.Claims;
 using System.Threading.Tasks;
-using TaskFlow.Api.Models;
+using TaskModel = TaskFlow.Api.Models.Task;
+using TaskStatus = TaskFlow.Api.Models.TaskStatus;
 using TaskFlow.Api.Services;
 
 namespace TaskFlow.Api.Controllers
@@ -20,14 +22,14 @@ namespace TaskFlow.Api.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<List<Task>>> GetTasks()
+        public async Task<ActionResult<List<TaskModel>>> GetTasks()
         {
             var tasks = await _taskService.GetAllTasksAsync();
             return Ok(tasks);
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Task>> GetTask(string id)
+        public async Task<ActionResult<TaskModel>> GetTask(string id)
         {
             var task = await _taskService.GetTaskByIdAsync(id);
             if (task == null)
@@ -39,7 +41,7 @@ namespace TaskFlow.Api.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Task>> CreateTask([FromBody] Task task)
+        public async Task<ActionResult<TaskModel>> CreateTask([FromBody] TaskModel task)
         {
             if (!ModelState.IsValid)
             {
@@ -47,6 +49,10 @@ namespace TaskFlow.Api.Controllers
             }
 
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Unauthorized(new { message = "User ID not found in token." });
+            }
             task.AssignedTo = userId;
 
             var createdTask = await _taskService.CreateTaskAsync(task);
@@ -54,7 +60,7 @@ namespace TaskFlow.Api.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Task>> UpdateTask(string id, [FromBody] Task task)
+        public async Task<ActionResult<TaskModel>> UpdateTask(string id, [FromBody] TaskModel task)
         {
             if (!ModelState.IsValid)
             {
@@ -108,7 +114,7 @@ namespace TaskFlow.Api.Controllers
 
         [HttpPatch("{id}/status")]
         [Authorize(Roles = "Admin")]
-        public async Task<ActionResult<Task>> ApproveTask(string id, [FromBody] UpdateStatusRequest request)
+        public async Task<ActionResult<TaskModel>> ApproveTask(string id, [FromBody] UpdateStatusRequest request)
         {
             var task = await _taskService.GetTaskByIdAsync(id);
             if (task == null)

@@ -1,19 +1,21 @@
-using MongoDB.Driver;
+using Microsoft.EntityFrameworkCore;
+using TaskFlow.Api.Models;
+using TaskModel = TaskFlow.Api.Models.Task;
 
 namespace TaskFlow.Api.Data
 {
-    public class TaskFlowDbContext
+    public class TaskFlowDbContext : DbContext
     {
-        private readonly IMongoClient _mongoClient;
-
-        public TaskFlowDbContext(IMongoClient mongoClient)
+        public TaskFlowDbContext(DbContextOptions<TaskFlowDbContext> options) : base(options)
         {
-            _mongoClient = mongoClient;
         }
 
-        public IMongoClient GetClient()
+        public DbSet<User> Users { get; set; }
+        public DbSet<TaskModel> Tasks { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            return _mongoClient;
+            base.OnModelCreating(modelBuilder);
         }
     }
 }

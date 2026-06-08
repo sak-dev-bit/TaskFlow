@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, BehaviorSubject } from 'rxjs';
-import { tap } from 'rxjs/operators';
+import { Observable, BehaviorSubject, of } from 'rxjs';
+import { tap, catchError } from 'rxjs/operators';
+import { environment } from '../../environments/environment';
 
 export interface LoginRequest {
   email: string;
@@ -16,8 +17,16 @@ export interface RegisterRequest {
   lastName?: string;
 }
 
+export interface UserProfile {
+  id: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  role?: string;
+  expiresAt: number;
+}
+
 export interface AuthResponse {
-  token: string;
   expiresIn?: number;
   user?: {
     id: string;
@@ -32,57 +41,66 @@ export interface AuthResponse {
   providedIn: 'root'
 })
 export class AuthService {
-  private readonly TOKEN_KEY = 'jwt_token';
-  private readonly API_URL = 'https://localhost:5001/api/auth';
+  private readonly USER_KEY = 'user_profile';
+  private readonly API_URL = `${environment.apiUrl}/auth`;
   private authStatusSubject = new BehaviorSubject<boolean>(this.isAuthenticated());
   public authStatus$ = this.authStatusSubject.asObservable();
 
   constructor(private http: HttpClient) {}
 
   login(credentials: LoginRequest): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.API_URL}/login`, credentials).pipe(
+    return this.http.post<AuthResponse>(`${this.API_URL}/login`, credentials, { withCredentials: true }).pipe(
       tap(response => {
-        this.setToken(response.token);
+        this.setUserProfile(response);
         this.authStatusSubject.next(true);
       })
     );
   }
 
   register(userData: RegisterRequest): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.API_URL}/register`, userData).pipe(
+    return this.http.post<AuthResponse>(`${this.API_URL}/register`, userData, { withCredentials: true }).pipe(
       tap(response => {
-        this.setToken(response.token);
+        this.setUserProfile(response);
         this.authStatusSubject.next(true);
       })
     );
   }
 
   logout(): void {
-    localStorage.removeItem(this.TOKEN_KEY);
-    this.authStatusSubject.next(false);
+    // Call backend to destroy cookie
+    this.http.post(`${this.API_URL}/logout`, {}, { withCredentials: true }).pipe(
+      catchError(() => of(null))
+    ).subscribe(() => {
+      localStorage.removeItem(this.USER_KEY);
+      this.authStatusSubject.next(false);
+    });
   }
 
-  getToken(): string | null {
-    return localStorage.getItem(this.TOKEN_KEY);
+  private setUserProfile(response: AuthResponse): void {
+    if (response.user && response.expiresIn) {
+      const profile: UserProfile = {
+        ...response.user,
+        expiresAt: Date.now() + (response.expiresIn * 1000)
+      };
+      localStorage.setItem(this.USER_KEY, JSON.stringify(profile));
+    }
   }
 
-  private setToken(token: string): void {
-    localStorage.setItem(this.TOKEN_KEY, token);
+  getUserProfile(): UserProfile | null {
+    const data = localStorage.getItem(this.USER_KEY);
+    if (!data) return null;
+    try {
+      return JSON.parse(data);
+    } catch {
+      return null;
+    }
   }
 
   isAuthenticated(): boolean {
-    const token = this.getToken();
-    if (!token) {
-      return false;
-    }
-
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      const expirationTime = payload.exp * 1000;
-      return Date.now() < expirationTime;
-    } catch {
-      return false;
-    }
+    const user = this.getUserProfile();
+    if (!user) return false;
+    
+    return Date.now() < user.expiresAt;
   }
 
   getAuthStatus(): boolean {
@@ -90,17 +108,8 @@ export class AuthService {
   }
 
   getUserRole(): string | null {
-    const token = this.getToken();
-    if (!token) {
-      return null;
-    }
-
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      return payload.role || null;
-    } catch {
-      return null;
-    }
+    const user = this.getUserProfile();
+    return user ? (user.role || null) : null;
   }
 
   isAdmin(): boolean {
